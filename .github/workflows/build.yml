@@ -34,10 +34,27 @@ jobs:
           utils\premake5 install_cef
           utils\premake5 install_data
 
-      - name: Build
+      - name: Build client (32-bit)
         working-directory: mta
         shell: cmd
         run: win-build.bat release win32
+        env:
+          DXSDK_DIR: './utils/DXFiles/'
+          CI: 'true'
+
+      - name: Check client
+        working-directory: mta
+        shell: powershell
+        run: |
+          foreach ($f in 'Bin\Multi Theft Auto.exe', 'Bin\mta\core.dll', 'Bin\mta\loader.dll', 'Bin\mods\deathmatch\client.dll') {
+            if (-not (Test-Path -LiteralPath $f)) { throw "Client build failed, missing $f (see the client build log)" }
+          }
+
+      # the Windows server is 64-bit only, the win32 build skips it
+      - name: Build server (64-bit)
+        working-directory: mta
+        shell: cmd
+        run: win-build.bat release x64
         env:
           DXSDK_DIR: './utils/DXFiles/'
           CI: 'true'
@@ -46,8 +63,8 @@ jobs:
         working-directory: mta
         shell: powershell
         run: |
-          foreach ($f in 'Bin\Multi Theft Auto.exe', 'Bin\server\MTA Server.exe') {
-            if (-not (Test-Path -LiteralPath $f)) { throw "Build failed, missing $f (see the Build step log)" }
+          foreach ($f in 'Bin\server\MTA Server64.exe', 'Bin\server\x64\core.dll', 'Bin\server\x64\deathmatch.dll') {
+            if (-not (Test-Path -LiteralPath $f)) { throw "Server build failed, missing $f (see the server build log)" }
           }
           utils\premake5 compose_files
           New-Item -ItemType Directory -Force InstallFiles\server\mods\deathmatch\resources | Out-Null
