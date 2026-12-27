@@ -1,0 +1,60 @@
+name: Build Over City Client
+on: workflow_dispatch
+
+jobs:
+  client:
+    runs-on: windows-2025-vs2026
+    env:
+      MTA_REF: 92ae2d12df8e679078da8455463fcded97d2bdaf
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: kit
+
+      - uses: actions/checkout@v6
+        with:
+          repository: multitheftauto/mtasa-blue
+          ref: ${{ env.MTA_REF }}
+          path: mta
+
+      - name: Apply Over City branding
+        run: python kit\apply_brand.py mta
+
+      - name: Download DirectX files
+        working-directory: mta
+        shell: powershell
+        run: |
+          Invoke-WebRequest https://mirror-cdn.multitheftauto.com/bdata/DXFiles.zip -OutFile utils/DXFiles.zip
+          Expand-Archive -Path utils/DXFiles.zip -DestinationPath utils/DXFiles
+
+      - name: Install CEF and data files
+        working-directory: mta
+        shell: cmd
+        run: |
+          utils\premake5 install_cef
+          utils\premake5 install_data
+
+      - name: Build
+        working-directory: mta
+        shell: cmd
+        run: win-build.bat release win32
+        env:
+          DXSDK_DIR: './utils/DXFiles/'
+          CI: 'true'
+
+      - name: Compose files
+        working-directory: mta
+        shell: powershell
+        run: |
+          foreach ($f in 'Bin\Multi Theft Auto.exe', 'Bin\server\MTA Server.exe') {
+            if (-not (Test-Path -LiteralPath $f)) { throw "Build failed, missing $f (see the Build step log)" }
+          }
+          utils\premake5 compose_files
+          New-Item -ItemType Directory -Force InstallFiles\server\mods\deathmatch\resources | Out-Null
+          Copy-Item ..\kit\overcity InstallFiles\server\mods\deathmatch\resources -Recurse -Force
+          Copy-Item LICENSE InstallFiles\LICENSE.txt
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: OverCity-Client
+          path: mta/InstallFiles/
