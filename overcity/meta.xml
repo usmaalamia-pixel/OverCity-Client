@@ -1,0 +1,9 @@
+<meta>
+    <info name="Over City" type="script" version="1.0" description="Clean starter: accounts, saving, HUD, vehicles, salary" />
+    <script src="server.lua" type="server" />
+    <script src="client.lua" type="client" />
+    <aclrequest>
+        <right name="function.addAccount" access="true" />
+        <right name="function.logIn" access="true" />
+    </aclrequest>
+</meta>
